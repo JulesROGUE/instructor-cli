@@ -6,6 +6,7 @@ import { bail, ensureConfig, loadConfig } from '../config.js';
 import { buildContext } from '../context.js';
 import { askQuestions, parseSets } from '../form.js';
 import { renderPrompt } from '../render.js';
+import { forgetAnswers, loadSaved, saveAnswers } from '../saved-answers.js';
 import { loadAllTasks } from '../tasks.js';
 import { reportProblems } from './list.js';
 
@@ -41,7 +42,35 @@ export async function runCommand(name, opts) {
   if (task.description) p.log.message(pc.dim(task.description));
   for (const w of task.warnings) p.log.warn(w);
 
-  const answers = await askQuestions(task.questions, parseSets(opts.set), { useDefaults: opts.yes });
+  if (opts.forget && forgetAnswers(root, task.name)) p.log.info('Saved answers forgotten.');
+  const saved = opts.forget ? null : loadSaved(root, task);
+  const sets = parseSets(opts.set);
+
+  let answers;
+  if (saved?.mode === 'skip' && !opts.ask) {
+    // "Skip the form": saved answers are used directly; only new questions are asked.
+    p.log.info(`Using your saved answers ${pc.dim(`(--ask to change them, --forget to clear them)`)}`);
+    answers = await askQuestions(task.questions, { ...saved.answers, ...sets }, { useDefaults: opts.yes });
+  } else {
+    answers = await askQuestions(task.questions, sets, { useDefaults: opts.yes, prefill: saved?.answers });
+  }
+
+  // End of the form: offer to remember the answers the user just typed.
+  const asked = task.questions.filter((q) => q.answer === 'user' && !(q.id in sets) && !(saved?.mode === 'skip' && !opts.ask && q.id in saved.answers));
+  if (asked.length && process.stdin.isTTY && !opts.yes && !opts.dryRun) {
+    const mode = bail(
+      await p.select({
+        message: 'Save these answers for next time?',
+        options: [
+          { value: 'no', label: saved ? 'No (keep the previous ones)' : 'No' },
+          { value: 'prefill', label: 'Yes, pre-fill the form', hint: 'questions are asked again, already filled in' },
+          { value: 'skip', label: 'Yes, skip the form', hint: 'no questions next time (--ask to change)' },
+        ],
+        initialValue: saved?.mode ?? 'no',
+      }),
+    );
+    if (mode !== 'no') saveAnswers(root, task, answers, mode);
+  }
 
   const config = opts.dryRun ? (loadConfig() ?? {}) : await ensureConfig();
   const agentId = opts.agent ?? task.agent ?? config.defaultAgent ?? 'claude';

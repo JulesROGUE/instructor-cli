@@ -56,6 +56,16 @@ instructor add-component --agent codex               # force an agent
 instructor add-component -y                          # use defaults, no confirmation
 ```
 
+### Saved answers
+
+At the end of a form, Instructor asks **"Save these answers for next time?"**:
+
+- **pre-fill the form**: next time, the questions are asked again, already filled in;
+- **skip the form**: next time, no questions; the saved answers are used directly (only new questions are asked).
+
+Answers are saved per project and per task in your config folder (`answers.json`), never in the repo.
+`--ask` shows the form anyway, `--forget` clears them, `--set` overrides a saved answer, and with `-y` saved answers replace the defaults.
+
 ## Format
 
 A single file can hold **several tasks**. Each one starts with a frontmatter whose first key is `task:`.

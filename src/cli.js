@@ -31,7 +31,9 @@ export async function main(argv) {
     .option('--dry-run', 'print the generated prompt without starting the agent')
     .option('--headless', 'headless mode: the agent runs and exits')
     .option('--interactive', 'interactive mode, even if the task asks for headless')
-    .option('-y, --yes', 'no confirmation; use defaults for unanswered questions')
+    .option('-y, --yes', 'no confirmation; use defaults (or saved answers) for unanswered questions')
+    .option('--ask', 'show the form even if answers were saved with "skip the form"')
+    .option('--forget', 'forget the answers saved for this task')
     .action(runCommand);
 
   program

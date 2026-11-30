@@ -47,7 +47,9 @@ export function parseSets(list = []) {
  * Questions with `answer: default` get their default value without being shown;
  * questions with `answer: ai` are skipped here (see ai-answers.js).
  */
-export async function askQuestions(questions, preset = {}, { useDefaults = false } = {}) {
+export async function askQuestions(questions, preset = {}, { useDefaults = false, prefill = {} } = {}) {
+  // Saved answers replace the defaults: pre-selected in the form, used as-is with -y / without a TTY.
+  questions = questions.map((q) => (q.id in prefill ? { ...q, default: prefill[q.id], prefilled: true } : q));
   const answers = {};
   const unknown = Object.keys(preset).filter((k) => !questions.some((q) => q.id === k));
   if (unknown.length) throw new Error(`unknown question(s): ${unknown.join(', ')}`);
@@ -92,6 +94,7 @@ function ask(q) {
     default:
       return p.text({
         message: q.message,
+        initialValue: q.prefilled ? String(q.default) : undefined,
         placeholder: q.placeholder ?? (q.default !== undefined ? String(q.default) : undefined),
         defaultValue: q.default !== undefined ? String(q.default) : undefined,
         validate: (v) => (q.required && q.default === undefined && !v?.trim() ? 'An answer is required' : undefined),
