@@ -81,6 +81,32 @@ Create a component based on {{component}} in {{project.name}}.
 {{#if tests}}Add tests.{{/if}}
 ```
 
+### Who answers a question
+
+By default the user answers in the form. `answer:` changes that, and the question is then **never shown**:
+
+```yaml
+  - id: style
+    type: select
+    message: Which styling approach does the project use?
+    choices: [css-modules, tailwind, styled-components]
+    answer: ai          # the agent answers by looking at the project
+  - id: license
+    type: select
+    message: License header?
+    choices: [MIT, none]
+    default: MIT
+    answer: default     # always the default value
+```
+
+| `answer` | Who answers |
+|---|---|
+| `user` (default) | the user, in the form |
+| `ai` | the agent, in one headless call before the task starts (it sees the project and the user's answers); the result is displayed, and invalid answers are retried once |
+| `default` | nobody: the `default` value is always used |
+
+`--set id=value` still overrides any of them. With `--dry-run`, AI answers are shown as `«AI answer: …»` placeholders (no agent is started).
+
 The body is a [Handlebars](https://handlebarsjs.com/) template:
 
 - `{{id}}`: the answer to a question

@@ -3,6 +3,8 @@ import { templateVariables } from './render.js';
 
 export const QUESTION_TYPES = ['text', 'select', 'multiselect', 'confirm'];
 export const MODES = ['interactive', 'headless'];
+/** Who answers a question: the user in the form, the AI agent, or always the default value. */
+export const ANSWER_SOURCES = ['user', 'ai', 'default'];
 /** Reserved names: they would clash with instructor's own subcommands. */
 export const RESERVED_NAMES = ['run', 'list', 'ls', 'install', 'config', 'create', 'generate', 'init', 'help', 'publish', 'login', 'logout'];
 /** Variables always available in a prompt, on top of the answers. */
@@ -115,6 +117,13 @@ export function normalizeTask(meta, body, origin = '') {
       }
     }
 
+    const answer = q.answer ?? 'user';
+    if (!ANSWER_SOURCES.includes(answer)) {
+      errors.push(`${label}: unknown answer "${answer}" (expected: ${ANSWER_SOURCES.join(', ')})`);
+    } else if (answer === 'default' && q.default === undefined) {
+      errors.push(`${label}: "answer: default" needs a "default" value`);
+    }
+
     return {
       id,
       type,
@@ -123,6 +132,7 @@ export function normalizeTask(meta, body, origin = '') {
       default: q.default,
       placeholder: q.placeholder,
       required: Boolean(q.required),
+      answer,
     };
   }).filter(Boolean);
 
@@ -169,6 +179,7 @@ export function serializeTask(task) {
       if (q.default !== undefined) out.default = q.default;
       if (q.placeholder) out.placeholder = q.placeholder;
       if (q.required) out.required = true;
+      if (q.answer && q.answer !== 'user') out.answer = q.answer;
       return out;
     });
   }

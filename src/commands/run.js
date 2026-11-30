@@ -1,6 +1,7 @@
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
 import { resolveAgent, runAgent } from '../agents.js';
+import { aiQuestions, answerWithAi } from '../ai-answers.js';
 import { bail, ensureConfig, loadConfig } from '../config.js';
 import { buildContext } from '../context.js';
 import { askQuestions, parseSets } from '../form.js';
@@ -44,6 +45,16 @@ export async function runCommand(name, opts) {
 
   const config = opts.dryRun ? (loadConfig() ?? {}) : await ensureConfig();
   const agentId = opts.agent ?? task.agent ?? config.defaultAgent ?? 'claude';
+
+  // Questions marked `answer: ai`: the agent answers them, never the user.
+  const forAi = aiQuestions(task.questions, answers);
+  if (forAi.length && opts.dryRun) {
+    for (const q of forAi) answers[q.id] = `«AI answer: ${q.message}»`;
+  } else if (forAi.length) {
+    const agent = resolveAgent(agentId, config);
+    Object.assign(answers, await answerWithAi({ task, questions: forAi, answers, agent, root }));
+  }
+
   const prompt = renderPrompt(task, answers, buildContext(root, agentId));
 
   if (opts.dryRun) {

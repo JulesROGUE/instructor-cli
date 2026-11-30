@@ -21,6 +21,11 @@ questions:                    # optional: the form asked BEFORE calling the AI
     type: confirm
     message: Generate tests?
     default: true
+  - id: style
+    type: select
+    message: Styling approach used by the project?
+    choices: [css-modules, tailwind, styled-components]
+    answer: ai                # optional: user (default, asked in the form) | ai (the agent answers it, never shown) | default (always the default value, never shown)
 ---
 
 Body = the prompt sent to the coding agent, as a Handlebars template:
@@ -30,6 +35,7 @@ Body = the prompt sent to the coding agent, as a Handlebars template:
 
 Rules:
 - Only ask questions whose answer really changes the work; the agent can read the code for the rest.
+- Use "answer: ai" for questions the AI can deduce from the project better than the user (stack, conventions, file locations).
 - The prompt must be self-contained and precise, and remind the agent to follow the project's existing conventions.
 - Do not use any variable that is not a question or a context variable.
 - Write the task in English unless the user's request asks otherwise.

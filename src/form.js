@@ -42,7 +42,11 @@ export function parseSets(list = []) {
   return out;
 }
 
-/** Asks a task's questions. Answers already given as flags are not asked again. */
+/**
+ * Asks a task's questions. Answers already given as flags are not asked again.
+ * Questions with `answer: default` get their default value without being shown;
+ * questions with `answer: ai` are skipped here (see ai-answers.js).
+ */
 export async function askQuestions(questions, preset = {}, { useDefaults = false } = {}) {
   const answers = {};
   const unknown = Object.keys(preset).filter((k) => !questions.some((q) => q.id === k));
@@ -51,6 +55,11 @@ export async function askQuestions(questions, preset = {}, { useDefaults = false
   for (const q of questions) {
     if (q.id in preset) {
       answers[q.id] = coerceAnswer(q, preset[q.id]);
+      continue;
+    }
+    if (q.answer === 'ai') continue;
+    if (q.answer === 'default') {
+      answers[q.id] = q.default;
       continue;
     }
     if (useDefaults || !process.stdin.isTTY) {

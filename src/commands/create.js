@@ -114,7 +114,16 @@ export async function createCommand() {
       );
       q.choices = raw.split(',').map((s) => s.trim()).filter(Boolean).map((v) => ({ value: v, label: v }));
     }
-    if (type === 'text') q.required = bail(await p.confirm({ message: 'Is an answer required?', initialValue: true }));
+    q.answer = bail(
+      await p.select({
+        message: 'Who answers this question?',
+        options: [
+          { value: 'user', label: 'The user', hint: 'asked in the form' },
+          { value: 'ai', label: 'The AI', hint: 'the agent decides from the project, never asked' },
+        ],
+      }),
+    );
+    if (type === 'text' && q.answer === 'user') q.required = bail(await p.confirm({ message: 'Is an answer required?', initialValue: true }));
     questions.push(q);
   }
 
