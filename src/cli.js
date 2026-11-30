@@ -8,6 +8,7 @@ import { installCommand } from './commands/install.js';
 import { listCommand } from './commands/list.js';
 import { loginCommand, logoutCommand } from './commands/login.js';
 import { publishCommand } from './commands/publish.js';
+import { removeCommand } from './commands/remove.js';
 import { runCommand } from './commands/run.js';
 
 const { version } = createRequire(import.meta.url)('../package.json');
@@ -51,6 +52,14 @@ export async function main(argv) {
     .option('-y, --yes', 'install without asking for confirmation')
     .option('-r, --run [task]', 'run the installed task right after installing')
     .action(installCommand);
+
+  program
+    .command('remove [tasks...]')
+    .alias('rm')
+    .description('remove tasks (project, installed or global), even invalid ones')
+    .option('--scope <scope>', 'only look in project, installed or global tasks')
+    .option('-y, --yes', 'remove without asking for confirmation')
+    .action(removeCommand);
 
   program
     .command('publish [tasks...]')

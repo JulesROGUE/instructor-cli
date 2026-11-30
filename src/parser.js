@@ -6,7 +6,7 @@ export const MODES = ['interactive', 'headless'];
 /** Who answers a question: the user in the form, the AI agent, or always the default value. */
 export const ANSWER_SOURCES = ['user', 'ai', 'default'];
 /** Reserved names: they would clash with instructor's own subcommands. */
-export const RESERVED_NAMES = ['run', 'list', 'ls', 'install', 'config', 'create', 'generate', 'init', 'help', 'publish', 'login', 'logout'];
+export const RESERVED_NAMES = ['run', 'list', 'ls', 'install', 'config', 'create', 'generate', 'init', 'help', 'publish', 'login', 'logout', 'remove', 'rm'];
 /** Variables always available in a prompt, on top of the answers. */
 export const CONTEXT_VARIABLES = ['project', 'cwd', 'date', 'agent'];
 
@@ -35,11 +35,9 @@ export function parseTasks(source, origin = '') {
  * Same as parseTasks, but an invalid task doesn't hide the valid ones:
  * returns { tasks, errors }, each error carrying `line` (1-based) and `task` (name, if readable).
  */
-export function parseTasksTolerant(source, origin = '') {
-  const lines = source.replace(/\r\n?/g, '\n').split('\n');
+/** Task blocks of a file: { open, close, name } (0-based lines of the frontmatter fences). */
+function findBlocks(lines, origin, errors) {
   const blocks = [];
-  const errors = [];
-
   for (let i = 0; i < lines.length; i++) {
     if (lines[i].trim() !== '---') continue;
     let j = i + 1;
@@ -51,12 +49,42 @@ export function parseTasksTolerant(source, origin = '') {
     if (k >= lines.length) {
       const err = new TaskFormatError(`unclosed frontmatter (line ${i + 1})`, origin);
       err.line = i + 1;
-      errors.push(err);
+      errors?.push(err);
       break;
     }
-    blocks.push({ open: i, close: k, name: lines[j].replace(/^task\s*:/, '').trim() });
+    blocks.push({ open: i, close: k, name: lines[j].replace(/^task\s*:/, '').trim().replace(/^(['"])(.*)\1$/, '$2') });
     i = k;
   }
+  return blocks;
+}
+
+/** Names of the tasks declared in a file, valid or not (used to delete broken tasks too). */
+export function taskNames(source) {
+  return findBlocks(source.replace(/\r\n?/g, '\n').split('\n')).map((b) => b.name);
+}
+
+/**
+ * Removes tasks from a file's content: each task's block, from its `---` to the next task
+ * (or the end of the file). Other content (title, notes before the first task) is kept.
+ */
+export function removeTasks(source, names) {
+  const lines = source.replace(/\r\n?/g, '\n').split('\n');
+  const blocks = findBlocks(lines);
+  const drop = new Set();
+  blocks.forEach((b, idx) => {
+    if (!names.includes(b.name)) return;
+    const end = idx + 1 < blocks.length ? blocks[idx + 1].open : lines.length;
+    for (let l = b.open; l < end; l++) drop.add(l);
+  });
+  const kept = lines.filter((_, l) => !drop.has(l)).join('\n');
+  const text = kept.replace(/\n{3,}/g, '\n\n').trim();
+  return text ? `${text}\n` : '';
+}
+
+export function parseTasksTolerant(source, origin = '') {
+  const lines = source.replace(/\r\n?/g, '\n').split('\n');
+  const errors = [];
+  const blocks = findBlocks(lines, origin, errors);
 
   const tasks = [];
   blocks.forEach((block, idx) => {

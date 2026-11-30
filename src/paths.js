@@ -25,15 +25,30 @@ export function localFile(root) {
   return path.join(root, name);
 }
 
-/** Walks up from `start` to the first folder containing a task file, .instructor/, package.json or .git. */
-export function findProjectRoot(start = process.cwd()) {
-  let dir = path.resolve(start);
+const norm = (p) => (process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p));
+
+/** True if `dir` is the home folder or one of its parents. */
+function isHomeOrAbove(dir, home) {
+  const d = norm(dir);
+  const h = norm(home);
+  return d === h || h.startsWith(d.endsWith(path.sep) ? d : d + path.sep);
+}
+
+/**
+ * Walks up from `start` to the first folder containing a task file, .instructor/, package.json or .git.
+ * Never climbs to the home folder or above (a dotfiles repo or ~/.instructor is not "the project"):
+ * without a marker on the way, `start` itself is the project root.
+ */
+export function findProjectRoot(start = process.cwd(), home = os.homedir()) {
+  const from = path.resolve(start);
+  let dir = from;
   for (;;) {
+    if (dir !== from && isHomeOrAbove(dir, home)) return from;
     for (const marker of [...LOCAL_FILES, LOCAL_DIR, 'package.json', '.git']) {
       if (fs.existsSync(path.join(dir, marker))) return dir;
     }
     const parent = path.dirname(dir);
-    if (parent === dir) return path.resolve(start);
+    if (parent === dir) return from;
     dir = parent;
   }
 }

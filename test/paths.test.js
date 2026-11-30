@@ -43,3 +43,16 @@ test('both files are loaded, INSTRUCTOR.md wins on duplicate names', () => {
   ]);
   assert.equal(shadowed.length, 1);
 });
+
+test('findProjectRoot never climbs to the home folder', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'instructor-fakehome-'));
+  fs.mkdirSync(path.join(home, '.git'));
+  fs.mkdirSync(path.join(home, '.instructor'));
+  const proj = path.join(home, 'Downloads', 'site');
+  fs.mkdirSync(path.join(proj, 'css'), { recursive: true });
+  assert.equal(findProjectRoot(proj, home), proj, 'no marker: the folder itself, not ~');
+  assert.equal(findProjectRoot(path.join(proj, 'css'), home), path.join(proj, 'css'));
+  fs.writeFileSync(path.join(proj, 'package.json'), '{}');
+  assert.equal(findProjectRoot(path.join(proj, 'css'), home), proj, 'markers below home still work');
+  assert.equal(findProjectRoot(home, home), home, 'started in ~ itself: ~');
+});

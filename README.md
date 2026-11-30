@@ -46,6 +46,7 @@ Prefer an editor? The [VS Code extension](https://marketplace.visualstudio.com/i
 | `instructor generate "<description>"` | the AI writes the task for you (validated, retried if invalid) |
 | `instructor install <url>` | install from a gist or a `.md` URL (`-g`: outside the project) |
 | `instructor install` | reinstall everything in the lockfile, at the pinned revisions |
+| `instructor remove [task...]` (`rm`) | delete tasks, even invalid ones (`--scope project\|installed\|global`, `-y`); removed installed tasks don't come back on `install` |
 | `instructor publish [task...]` | publish tasks to a GitHub gist and print the `install` command to share |
 | `instructor login` / `logout` | connect to GitHub (not needed if the GitHub CLI `gh` is logged in) |
 | `instructor config` | default agent, install missing agents, custom agent |
@@ -130,6 +131,9 @@ The body is a [Handlebars](https://handlebarsjs.com/) template:
 Instructor warns about variables used in the prompt that no question defines.
 
 ## Where tasks live
+
+The project root is the closest folder (going up) that has a task file, `.instructor/`, `package.json` or `.git`,
+but never your home folder or above: without such a marker, the current folder is the project.
 
 In priority order (on duplicate names, the first one found wins):
 

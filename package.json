@@ -1,6 +1,6 @@
 {
   "name": "instructor-cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Shareable AI tasks in Markdown: a form, a prompt, the agent of your choice (Claude Code, Codex, Gemini CLI…).",
   "repository": {
     "type": "git",

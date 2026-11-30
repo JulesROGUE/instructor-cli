@@ -4,7 +4,7 @@ import path from 'node:path';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
 import { bail } from '../config.js';
-import { parseTasks } from '../parser.js';
+import { parseTasks, removeTasks } from '../parser.js';
 import { printTasks } from '../preview.js';
 import { runCommand } from './run.js';
 import { LOCAL_DIR, LOCK_FILE, configDir, findProjectRoot, globalTasksDir, prettyPath, readJson, writeJson } from '../paths.js';
@@ -69,7 +69,7 @@ export async function installCommand(url, opts) {
     const entries = Object.entries(lock.sources);
     if (!entries.length) return console.log('Nothing to install (empty lockfile).');
     for (const [src, info] of entries) {
-      await installOne(src, { ...opts, yes: true, quiet: true, revision: info.revision }, target, lock);
+      await installOne(src, { ...opts, yes: true, quiet: true, revision: info.revision, removed: info.removed }, target, lock);
     }
     return;
   }
@@ -118,6 +118,11 @@ async function installOne(url, opts, target, lock) {
     }
   }
 
+  // Reinstalling from the lockfile: tasks removed with `instructor remove` stay removed.
+  if (opts.removed?.length) {
+    source.files = source.files.map((f) => ({ ...f, content: removeTasks(f.content, opts.removed) }));
+  }
+
   const parsed = [];
   for (const file of source.files) {
     const tasks = parseTasks(file.content, file.filename);
@@ -148,7 +153,12 @@ async function installOne(url, opts, target, lock) {
     written.push({ file: path.basename(dest), sha256: sha256(file.content), tasks: file.tasks.map((t) => t.name) });
   }
 
-  lock.sources[source.url] = { revision: source.revision, installedAt: new Date().toISOString(), files: written };
+  lock.sources[source.url] = {
+    revision: source.revision,
+    installedAt: new Date().toISOString(),
+    files: written,
+    ...(opts.removed?.length ? { removed: opts.removed } : {}),
+  };
   writeJson(target.lock, lock);
 
   const names = written.flatMap((w) => w.tasks);
