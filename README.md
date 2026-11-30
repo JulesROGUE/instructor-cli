@@ -31,8 +31,8 @@ npm i -g instructor-cli
 instructor                  # first launch: pick your AI agent (change it later with `instructor config`)
 ```
 
-Prefer an editor? The [VS Code extension](https://github.com/JulesROGUE/instructor-vscode) runs, previews,
-installs and publishes tasks through this CLI.
+Prefer an editor? The [VS Code extension](https://marketplace.visualstudio.com/items?itemName=JulesROGUE.instructor-vscode)
+([source](https://github.com/JulesROGUE/instructor-vscode)) runs, previews, installs and publishes tasks through this CLI.
 
 ## Commands
 
