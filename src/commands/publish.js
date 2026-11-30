@@ -4,6 +4,7 @@ import { bail, loadConfig, saveConfig } from '../config.js';
 import { api, requireToken } from '../github.js';
 import { serializeTask } from '../parser.js';
 import { LOCAL_FILE } from '../paths.js';
+import { printTasks } from '../preview.js';
 import { loadAllTasks } from '../tasks.js';
 
 /** Gist file for a set of tasks: <name>.md for one task, INSTRUCTOR.md for several. */
@@ -74,7 +75,8 @@ export async function publishCommand(names, opts) {
     );
   }
 
-  p.note(file.content, file.filename);
+  const n = selected.length;
+  printTasks(selected, { title: `${file.filename} ${pc.dim(`· ${n} task${n > 1 ? 's' : ''} · ${gistId ? 'update' : isPublic ? 'public gist' : 'secret gist'}`)}` });
   if (!opts.yes) {
     const action = gistId ? `Update gist ${gistId.slice(0, 8)}` : `Create a ${isPublic ? 'public' : 'secret'} gist`;
     if (!bail(await p.confirm({ message: `${action} on ${user.login}'s GitHub?` }))) return p.cancel('Cancelled.');

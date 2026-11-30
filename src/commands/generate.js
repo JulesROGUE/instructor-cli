@@ -6,6 +6,7 @@ import { projectSummary } from '../context.js';
 import { RESERVED_NAMES, parseTasks, serializeTask } from '../parser.js';
 import { findProjectRoot, prettyPath } from '../paths.js';
 import { FORMAT_SPEC } from '../spec.js';
+import { printTasks } from '../preview.js';
 import { saveTask } from './create.js';
 
 /** Extracts the task from the agent's answer (drops chatter and surrounding ``` fences). */
@@ -67,7 +68,7 @@ export async function generateCommand(words, opts) {
   if (!task) throw new Error(`generation failed: ${error}`);
 
   const markdown = serializeTask(task);
-  p.note(markdown, 'Preview');
+  printTasks([task], { title: 'Preview' });
   for (const w of task.warnings) p.log.warn(w);
 
   if (opts.print) {

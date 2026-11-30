@@ -5,6 +5,7 @@ import * as p from '@clack/prompts';
 import pc from 'picocolors';
 import { bail } from '../config.js';
 import { parseTasks } from '../parser.js';
+import { printTasks } from '../preview.js';
 import { runCommand } from './run.js';
 import { LOCAL_DIR, LOCK_FILE, configDir, findProjectRoot, globalTasksDir, prettyPath, readJson, writeJson } from '../paths.js';
 
@@ -126,14 +127,8 @@ async function installOne(url, opts, target, lock) {
 
   // Full preview: this is third-party content that will drive an agent with access to your terminal.
   for (const file of opts.quiet ? [] : parsed) {
-    for (const t of file.tasks) {
-      const qs = t.questions.map((q) => `  • ${q.message} ${pc.dim(`(${q.type})`)}`).join('\n');
-      p.note(
-        `${t.description ? `${t.description}\n` : ''}${t.agent ? `agent: ${t.agent}\n` : ''}` +
-          `${qs ? `questions:\n${qs}\n` : ''}\n${pc.dim('─ prompt ─')}\n${t.prompt}`,
-        `${t.name}  ${pc.dim(file.filename)}`,
-      );
-    }
+    const n = file.tasks.length;
+    printTasks(file.tasks, { title: `${file.filename} ${pc.dim(`· ${n} task${n > 1 ? 's' : ''}`)}` });
   }
 
   if (!opts.yes) {
