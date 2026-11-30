@@ -14,14 +14,22 @@ export function configDir() {
 export const configFile = () => path.join(configDir(), 'config.json');
 export const globalTasksDir = () => path.join(configDir(), 'tasks');
 export const LOCAL_DIR = '.instructor';
-export const LOCAL_FILE = 'INSTRUCTOR.md';
+/** Task files at the project root, all equivalent. The first one is the name Instructor creates. */
+export const LOCAL_FILES = ['INSTRUCTOR.md', 'INSTRUCTION.md'];
+export const LOCAL_FILE = LOCAL_FILES[0];
 export const LOCK_FILE = 'instructor.lock.json';
 
-/** Walks up from `start` to the first folder containing INSTRUCTOR.md, .instructor/, package.json or .git. */
+/** The project's task file at `root`: the existing one if any, otherwise INSTRUCTOR.md. */
+export function localFile(root) {
+  const name = LOCAL_FILES.find((f) => fs.existsSync(path.join(root, f))) ?? LOCAL_FILE;
+  return path.join(root, name);
+}
+
+/** Walks up from `start` to the first folder containing a task file, .instructor/, package.json or .git. */
 export function findProjectRoot(start = process.cwd()) {
   let dir = path.resolve(start);
   for (;;) {
-    for (const marker of [LOCAL_FILE, LOCAL_DIR, 'package.json', '.git']) {
+    for (const marker of [...LOCAL_FILES, LOCAL_DIR, 'package.json', '.git']) {
       if (fs.existsSync(path.join(dir, marker))) return dir;
     }
     const parent = path.dirname(dir);

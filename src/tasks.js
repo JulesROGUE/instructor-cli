@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseTasks } from './parser.js';
-import { LOCAL_DIR, LOCAL_FILE, findProjectRoot, globalTasksDir } from './paths.js';
+import { LOCAL_DIR, LOCAL_FILES, findProjectRoot, globalTasksDir } from './paths.js';
 
 function mdFiles(dir) {
   try {
@@ -18,7 +18,7 @@ function mdFiles(dir) {
 /** Where to look for tasks, in priority order. */
 export function taskSources(root) {
   return [
-    { scope: 'project', files: [path.join(root, LOCAL_FILE)] },
+    { scope: 'project', files: LOCAL_FILES.map((f) => path.join(root, f)) },
     { scope: 'installed', files: mdFiles(path.join(root, LOCAL_DIR)) },
     { scope: 'global', files: mdFiles(globalTasksDir()) },
   ];

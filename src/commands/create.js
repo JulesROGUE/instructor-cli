@@ -6,7 +6,7 @@ import pc from 'picocolors';
 import { AGENTS } from '../agents.js';
 import { bail } from '../config.js';
 import { QUESTION_TYPES, RESERVED_NAMES, parseTasks, serializeTask } from '../parser.js';
-import { LOCAL_DIR, LOCAL_FILE, findProjectRoot, globalTasksDir, prettyPath } from '../paths.js';
+import { LOCAL_DIR, findProjectRoot, globalTasksDir, localFile, prettyPath } from '../paths.js';
 import { loadAllTasks } from '../tasks.js';
 
 const TYPE_LABELS = {
@@ -19,11 +19,12 @@ const TYPE_LABELS = {
 /** Asks where to store a task and writes it. Used by `create` and `generate`. */
 export async function saveTask(markdown, name) {
   const root = findProjectRoot();
+  const rootFile = localFile(root);
   const where = bail(
     await p.select({
       message: 'Where should the task be saved?',
       options: [
-        { value: 'root', label: LOCAL_FILE, hint: 'at the project root, shared with the repo' },
+        { value: 'root', label: path.basename(rootFile), hint: 'at the project root, shared with the repo' },
         { value: 'local', label: `${LOCAL_DIR}/${name}.md`, hint: 'one file per task inside the project' },
         { value: 'global', label: 'Global', hint: prettyPath(path.join(globalTasksDir(), `${name}.md`)) },
       ],
@@ -31,7 +32,7 @@ export async function saveTask(markdown, name) {
   );
   const file =
     where === 'root'
-      ? path.join(root, LOCAL_FILE)
+      ? rootFile
       : path.join(where === 'local' ? path.join(root, LOCAL_DIR) : globalTasksDir(), `${name}.md`);
 
   fs.mkdirSync(path.dirname(file), { recursive: true });

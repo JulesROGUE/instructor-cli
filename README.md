@@ -92,7 +92,7 @@ Instructor warns about variables used in the prompt that no question defines.
 
 In priority order (on duplicate names, the first one found wins):
 
-1. `INSTRUCTOR.md` at the project root: versioned with the code
+1. `INSTRUCTOR.md` (or `INSTRUCTION.md`, same thing) at the project root: versioned with the code
 2. `.instructor/*.md`: tasks installed in the project (+ `instructor.lock.json`)
 3. `~/.config/instructor/tasks/*.md`: global tasks (`install -g`)
 

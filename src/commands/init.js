@@ -1,7 +1,6 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import pc from 'picocolors';
-import { LOCAL_FILE, findProjectRoot, prettyPath } from '../paths.js';
+import { findProjectRoot, localFile, prettyPath } from '../paths.js';
 
 const TEMPLATE = `# Project AI instructions
 
@@ -36,7 +35,7 @@ In the {{project.name}} project, create a \`{{name}}\` component based on the {{
 `;
 
 export function initCommand() {
-  const file = path.join(findProjectRoot(), LOCAL_FILE);
+  const file = localFile(findProjectRoot());
   if (fs.existsSync(file)) {
     console.log(`${prettyPath(file)} already exists.`);
     return;
