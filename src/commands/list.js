@@ -11,10 +11,28 @@ export function reportProblems(errors = [], shadowed = []) {
 }
 
 export function listCommand(opts) {
-  const { tasks, errors, shadowed } = loadAllTasks();
+  const { root, tasks, errors, shadowed } = loadAllTasks();
 
+  if (opts.json && opts.details) {
+    // Machine-readable view for tools (VS Code extension…): tasks, structured errors and shadowed tasks.
+    console.log(
+      JSON.stringify(
+        {
+          version: 1,
+          root,
+          tasks,
+          errors: errors.map((e) => ({ file: e.file, line: e.line, task: e.task, message: e.message, messages: e.messages ?? [e.message] })),
+          shadowed: shadowed.map(({ task, by }) => ({ name: task.name, file: task.file, line: task.line, by: by.file })),
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
   if (opts.json) {
     console.log(JSON.stringify(tasks.map(({ prompt, ...t }) => t), null, 2));
+    reportProblems(errors, shadowed);
     return;
   }
 

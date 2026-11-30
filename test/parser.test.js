@@ -90,3 +90,14 @@ test('extractTask cleans up an agent answer', () => {
   assert.equal(extractTask(out), '---\ntask: x\n---\nDo something.\n');
   assert.equal(extractTask('nothing'), null);
 });
+
+test('parseTasksTolerant: an invalid task does not hide the valid ones', async () => {
+  const { parseTasksTolerant } = await import('../src/parser.js');
+  const src = '---\ntask: good\n---\n\nok\n\n---\ntask: bad\nquestions:\n  - { id: x, type: wat, message: X }\n---\n\nko\n';
+  const { tasks, errors } = parseTasksTolerant(src, 'F.md');
+  assert.deepEqual(tasks.map((t) => [t.name, t.line]), [['good', 1]]);
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].line, 7);
+  assert.equal(errors[0].task, 'bad');
+  assert.throws(() => parseTasks(src), /unknown type "wat"/);
+});

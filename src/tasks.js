@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseTasks } from './parser.js';
+import { parseTasksTolerant } from './parser.js';
 import { LOCAL_DIR, LOCAL_FILES, findProjectRoot, globalTasksDir } from './paths.js';
 
 function mdFiles(dir) {
@@ -39,13 +39,15 @@ export function loadAllTasks(cwd = process.cwd()) {
       if (!fs.existsSync(file)) continue;
       try {
         const rel = path.relative(root, file) || file;
-        for (const task of parseTasks(fs.readFileSync(file, 'utf8'), rel.startsWith('..') ? file : rel)) {
+        const parsed = parseTasksTolerant(fs.readFileSync(file, 'utf8'), rel.startsWith('..') ? file : rel);
+        for (const err of parsed.errors) errors.push(Object.assign(err, { file }));
+        for (const task of parsed.tasks) {
           const existing = tasks.find((t) => t.name === task.name);
-          if (existing) shadowed.push({ task, by: existing });
+          if (existing) shadowed.push({ task: { ...task, scope, file }, by: existing });
           else tasks.push({ ...task, scope, file });
         }
       } catch (err) {
-        errors.push(err);
+        errors.push(Object.assign(err, { file }));
       }
     }
   }

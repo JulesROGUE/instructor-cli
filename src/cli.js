@@ -41,6 +41,7 @@ export async function main(argv) {
     .alias('ls')
     .description('list project, installed and global tasks')
     .option('--json', 'JSON output')
+    .option('--details', 'with --json: object with tasks (incl. prompt and line), structured errors and shadowed tasks')
     .action(listCommand);
 
   program

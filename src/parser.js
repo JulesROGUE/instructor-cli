@@ -26,8 +26,19 @@ export class TaskFormatError extends Error {
  * A single file (INSTRUCTOR.md, a gist…) can therefore hold several tasks.
  */
 export function parseTasks(source, origin = '') {
+  const { tasks, errors } = parseTasksTolerant(source, origin);
+  if (errors.length) throw errors[0];
+  return tasks;
+}
+
+/**
+ * Same as parseTasks, but an invalid task doesn't hide the valid ones:
+ * returns { tasks, errors }, each error carrying `line` (1-based) and `task` (name, if readable).
+ */
+export function parseTasksTolerant(source, origin = '') {
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
   const blocks = [];
+  const errors = [];
 
   for (let i = 0; i < lines.length; i++) {
     if (lines[i].trim() !== '---') continue;
@@ -38,24 +49,35 @@ export function parseTasks(source, origin = '') {
     let k = j;
     while (k < lines.length && lines[k].trim() !== '---') k++;
     if (k >= lines.length) {
-      throw new TaskFormatError(`unclosed frontmatter (line ${i + 1})`, origin);
+      const err = new TaskFormatError(`unclosed frontmatter (line ${i + 1})`, origin);
+      err.line = i + 1;
+      errors.push(err);
+      break;
     }
-    blocks.push({ open: i, close: k });
+    blocks.push({ open: i, close: k, name: lines[j].replace(/^task\s*:/, '').trim() });
     i = k;
   }
 
-  return blocks.map((block, idx) => {
+  const tasks = [];
+  blocks.forEach((block, idx) => {
     const end = idx + 1 < blocks.length ? blocks[idx + 1].open : lines.length;
     const where = `${origin}${origin ? ':' : 'line '}${block.open + 1}`;
-    let meta;
     try {
-      meta = YAML.parse(lines.slice(block.open + 1, block.close).join('\n')) ?? {};
+      let meta;
+      try {
+        meta = YAML.parse(lines.slice(block.open + 1, block.close).join('\n')) ?? {};
+      } catch (err) {
+        throw new TaskFormatError(`invalid YAML — ${err.message.split('\n')[0]}`, where);
+      }
+      const body = lines.slice(block.close + 1, end).join('\n').trim();
+      tasks.push({ ...normalizeTask(meta, body, where), line: block.open + 1 });
     } catch (err) {
-      throw new TaskFormatError(`invalid YAML — ${err.message.split('\n')[0]}`, where);
+      err.line = block.open + 1;
+      err.task = block.name || undefined;
+      errors.push(err);
     }
-    const body = lines.slice(block.close + 1, end).join('\n').trim();
-    return normalizeTask(meta, body, where);
   });
+  return { tasks, errors };
 }
 
 /** Validates and normalizes a task. Throws a TaskFormatError listing every problem found. */
