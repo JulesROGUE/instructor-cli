@@ -1,8 +1,13 @@
 <p align="center">
-  <img src="assets/logo.svg" alt="INSTRUCTOR" width="420">
+  <img src="https://raw.githubusercontent.com/JulesROGUE/Instructor/main/assets/logo.svg" alt="INSTRUCTOR" width="420">
 </p>
 
 <p align="center"><b>Shareable AI tasks in Markdown.</b></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/instructor-cli"><img src="https://img.shields.io/npm/v/instructor-cli.svg" alt="npm version"></a>
+  <a href="https://github.com/JulesROGUE/Instructor"><img src="https://img.shields.io/badge/GitHub-JulesROGUE%2FInstructor-181717?logo=github" alt="GitHub"></a>
+</p>
 
 A task = a small form + a prompt.
 Instructor asks the questions, builds the prompt and hands it to **the agent of your choice**
@@ -19,8 +24,10 @@ $ instructor add-component
 
 ## Install
 
+Available on npm: [`instructor-cli`](https://www.npmjs.com/package/instructor-cli).
+
 ```bash
-npm i -g instructor-cli     # provisional name
+npm i -g instructor-cli
 instructor config           # pick your default agent (also runs on first use)
 ```
 
