@@ -20,9 +20,10 @@ export function bail(value) {
 }
 
 /** Setup wizard: detects agents, offers to install missing ones, picks the default. */
-export async function setupWizard({ intro = true } = {}) {
+export async function setupWizard({ firstRun = false } = {}) {
   const previous = loadConfig() ?? {};
-  if (intro) p.intro(pc.bgCyan(pc.black(' instructor · setup ')));
+  p.intro(pc.bgCyan(pc.black(' instructor · setup ')));
+  if (firstRun) p.log.info('First run: let’s pick the AI agent Instructor will use.');
 
   let agents = detectAgents();
   p.note(
@@ -100,6 +101,5 @@ export async function ensureConfig() {
   const config = loadConfig();
   if (config?.defaultAgent) return config;
   if (!process.stdin.isTTY) return { defaultAgent: 'claude' };
-  p.log.info('First run: let’s set up your AI agent.');
-  return setupWizard({ intro: false });
+  return setupWizard({ firstRun: true });
 }

@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { Command } from 'commander';
-import { setupWizard } from './config.js';
+import { ensureConfig, setupWizard } from './config.js';
 import { createCommand } from './commands/create.js';
 import { generateCommand } from './commands/generate.js';
 import { initCommand } from './commands/init.js';
@@ -14,7 +14,12 @@ const collect = (value, list) => [...list, value];
 export async function main(argv) {
   const program = new Command('instructor')
     .description('Shareable AI tasks in Markdown: a form, a prompt, the agent of your choice.')
-    .version(version, '-v, --version');
+    .version(version, '-v, --version')
+    // First launch: run the setup wizard before any command (npm can't show it at install time).
+    .hook('preAction', async (_program, action) => {
+      if (action.name() === 'config' || action.opts().json) return;
+      await ensureConfig();
+    });
 
   program
     .command('run [task]', { isDefault: true })

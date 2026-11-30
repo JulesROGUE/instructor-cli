@@ -28,7 +28,7 @@ Available on npm: [`instructor-cli`](https://www.npmjs.com/package/instructor-cl
 
 ```bash
 npm i -g instructor-cli
-instructor config           # pick your default agent (also runs on first use)
+instructor                  # first launch: pick your AI agent (change it later with `instructor config`)
 ```
 
 ## Commands
