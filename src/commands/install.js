@@ -5,6 +5,7 @@ import * as p from '@clack/prompts';
 import pc from 'picocolors';
 import { bail } from '../config.js';
 import { parseTasks } from '../parser.js';
+import { runCommand } from './run.js';
 import { LOCAL_DIR, LOCK_FILE, configDir, findProjectRoot, globalTasksDir, prettyPath, readJson, writeJson } from '../paths.js';
 
 const GIST_RE = /^https?:\/\/gist\.github(?:usercontent)?\.com\/(?:[\w.-]+\/)?([0-9a-f]{20,})(?:\/(?:raw\/)?([0-9a-f]{40}))?/i;
@@ -72,7 +73,32 @@ export async function installCommand(url, opts) {
     return;
   }
   p.intro(pc.bgCyan(pc.black(' instructor install ')));
-  await installOne(url, opts, target, lock);
+  const names = await installOne(url, opts, target, lock);
+  if (!names?.length) return;
+
+  // Start a task right away: --run [task], or offered when interactive.
+  let toRun = null;
+  if (opts.run) {
+    toRun = typeof opts.run === 'string' ? opts.run : names.length === 1 ? names[0] : null;
+    if (toRun && !names.includes(toRun)) throw new Error(`"${toRun}" is not one of the installed tasks (${names.join(', ')})`);
+  }
+  if (!toRun && opts.run && !process.stdin.isTTY) {
+    throw new Error(`several tasks installed: pick one with --run <task> (${names.join(', ')})`);
+  }
+  if (!toRun && (opts.run || (process.stdin.isTTY && !opts.yes))) {
+    toRun = bail(
+      await p.select({
+        message: 'Run a task now?',
+        options: [...names.map((n) => ({ value: n, label: `Run ${n}` })), ...(opts.run ? [] : [{ value: '', label: 'No, later' }])],
+      }),
+    );
+  }
+  if (!toRun) {
+    p.outro(`Run it later with ${pc.cyan(`instructor ${names[0]}`)}`);
+    return;
+  }
+  p.outro(`→ ${pc.cyan(`instructor ${toRun}`)}`);
+  await runCommand(toRun, { set: [] });
 }
 
 async function installOne(url, opts, target, lock) {
@@ -112,7 +138,10 @@ async function installOne(url, opts, target, lock) {
 
   if (!opts.yes) {
     const ok = bail(await p.confirm({ message: `Install into ${prettyPath(target.dir)}?` }));
-    if (!ok) return p.cancel('Cancelled.');
+    if (!ok) {
+      p.cancel('Cancelled.');
+      return null;
+    }
   }
 
   fs.mkdirSync(target.dir, { recursive: true });
@@ -129,6 +158,7 @@ async function installOne(url, opts, target, lock) {
 
   const names = written.flatMap((w) => w.tasks);
   const msg = `Installed ${names.length} task${names.length > 1 ? 's' : ''}: ${names.map((n) => pc.cyan(n)).join(', ')}`;
-  if (opts.yes) console.log(`✔ ${msg}`);
-  else p.outro(msg);
+  if (opts.quiet) console.log(`✔ ${msg}`);
+  else p.log.success(msg);
+  return names;
 }

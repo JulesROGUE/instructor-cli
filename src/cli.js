@@ -48,6 +48,7 @@ export async function main(argv) {
     .description('install tasks from a gist or a .md URL (no URL: reinstall from the lockfile)')
     .option('-g, --global', 'install outside the project, for all your sessions')
     .option('-y, --yes', 'install without asking for confirmation')
+    .option('-r, --run [task]', 'run the installed task right after installing')
     .action(installCommand);
 
   program

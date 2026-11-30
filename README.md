@@ -139,7 +139,10 @@ In priority order (on duplicate names, the first one found wins):
 ```bash
 instructor publish add-component          # → https://gist.github.com/you/abc123…
 instructor install https://gist.github.com/you/abc123…   # on another machine / for a teammate
+instructor install https://gist.github.com/you/abc123… --run   # install and start it right away
 ```
+
+After installing, Instructor offers to **run a task now**. `--run` starts it without asking (`--run <task>` when the gist holds several tasks).
 
 - Gists are **secret** by default (only people with the link see them); `--public` lists it on your profile.
 - One task → `<task>.md`; several → a single `INSTRUCTOR.md` in the gist.
