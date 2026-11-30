@@ -1,6 +1,7 @@
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
 import { AGENTS, detectAgents, installAgent } from './agents.js';
+import { banner } from './banner.js';
 import { configFile, prettyPath, readJson, writeJson } from './paths.js';
 
 export function loadConfig() {
@@ -22,6 +23,7 @@ export function bail(value) {
 /** Setup wizard: detects agents, offers to install missing ones, picks the default. */
 export async function setupWizard({ firstRun = false } = {}) {
   const previous = loadConfig() ?? {};
+  console.log(banner());
   p.intro(pc.bgCyan(pc.black(' instructor · setup ')));
   if (firstRun) p.log.info('First run: let’s pick the AI agent Instructor will use.');
 
