@@ -7,6 +7,7 @@
     "instructor": "bin/instructor.js"
   },
   "files": [
+    "assets",
     "bin",
     "src",
     "examples"

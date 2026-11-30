@@ -1,6 +1,10 @@
-# Instructor
+<p align="center">
+  <img src="assets/logo.svg" alt="INSTRUCTOR" width="420">
+</p>
 
-**Shareable AI tasks in Markdown.** A task = a small form + a prompt.
+<p align="center"><b>Shareable AI tasks in Markdown.</b></p>
+
+A task = a small form + a prompt.
 Instructor asks the questions, builds the prompt and hands it to **the agent of your choice**
 (Claude Code, Codex, Gemini CLI, or any other CLI).
 
