@@ -6,6 +6,8 @@ import { generateCommand } from './commands/generate.js';
 import { initCommand } from './commands/init.js';
 import { installCommand } from './commands/install.js';
 import { listCommand } from './commands/list.js';
+import { loginCommand, logoutCommand } from './commands/login.js';
+import { publishCommand } from './commands/publish.js';
 import { runCommand } from './commands/run.js';
 
 const { version } = createRequire(import.meta.url)('../package.json');
@@ -45,6 +47,26 @@ export async function main(argv) {
     .option('-g, --global', 'install outside the project, for all your sessions')
     .option('-y, --yes', 'install without asking for confirmation')
     .action(installCommand);
+
+  program
+    .command('publish [tasks...]')
+    .description('publish tasks to a GitHub gist (updates the same gist when republished)')
+    .option('--public', 'public gist (default: secret, only visible with the link)')
+    .option('-d, --description <text>', 'gist description')
+    .option('--new', 'always create a new gist instead of updating the previous one')
+    .option('-y, --yes', 'publish without asking for confirmation')
+    .action(publishCommand);
+
+  program
+    .command('login')
+    .description('connect to GitHub (not needed if the GitHub CLI "gh" is logged in)')
+    .option('--token <token>', 'use this token instead of pasting it')
+    .action(loginCommand);
+
+  program
+    .command('logout')
+    .description('remove the GitHub token saved by "instructor login"')
+    .action(logoutCommand);
 
   program
     .command('create')

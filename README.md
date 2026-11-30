@@ -43,6 +43,8 @@ instructor                  # first launch: pick your AI agent (change it later 
 | `instructor generate "<description>"` | the AI writes the task for you (validated, retried if invalid) |
 | `instructor install <url>` | install from a gist or a `.md` URL (`-g`: outside the project) |
 | `instructor install` | reinstall everything in the lockfile, at the pinned revisions |
+| `instructor publish [task...]` | publish tasks to a GitHub gist and print the `install` command to share |
+| `instructor login` / `logout` | connect to GitHub (not needed if the GitHub CLI `gh` is logged in) |
 | `instructor config` | default agent, install missing agents, custom agent |
 
 `run` options:
@@ -95,6 +97,19 @@ In priority order (on duplicate names, the first one found wins):
 1. `INSTRUCTOR.md` (or `INSTRUCTION.md`, same thing) at the project root: versioned with the code
 2. `.instructor/*.md`: tasks installed in the project (+ `instructor.lock.json`)
 3. `~/.config/instructor/tasks/*.md`: global tasks (`install -g`)
+
+## Sharing on GitHub
+
+```bash
+instructor publish add-component          # → https://gist.github.com/you/abc123…
+instructor install https://gist.github.com/you/abc123…   # on another machine / for a teammate
+```
+
+- Gists are **secret** by default (only people with the link see them); `--public` lists it on your profile.
+- One task → `<task>.md`; several → a single `INSTRUCTOR.md` in the gist.
+- Publishing the same tasks again **updates the same gist** (a new revision); `--new` forces a new gist.
+- GitHub access, in order: `GH_TOKEN` / `GITHUB_TOKEN`, the token saved by `instructor login`
+  (a token with the `gist` scope, stored in the config file), or the GitHub CLI session (`gh auth login`).
 
 ## Agents
 

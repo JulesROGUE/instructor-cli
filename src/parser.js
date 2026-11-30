@@ -4,7 +4,7 @@ import { templateVariables } from './render.js';
 export const QUESTION_TYPES = ['text', 'select', 'multiselect', 'confirm'];
 export const MODES = ['interactive', 'headless'];
 /** Reserved names: they would clash with instructor's own subcommands. */
-export const RESERVED_NAMES = ['run', 'list', 'ls', 'install', 'config', 'create', 'generate', 'init', 'help'];
+export const RESERVED_NAMES = ['run', 'list', 'ls', 'install', 'config', 'create', 'generate', 'init', 'help', 'publish', 'login', 'logout'];
 /** Variables always available in a prompt, on top of the answers. */
 export const CONTEXT_VARIABLES = ['project', 'cwd', 'date', 'agent'];
 
