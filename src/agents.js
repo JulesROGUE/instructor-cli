@@ -72,8 +72,44 @@ export function resolveAgent(id, config = {}) {
 }
 
 /**
- * Starts the agent. Arguments are passed without a shell (cross-spawn handles escaping
- * on Windows), so the prompt's content cannot inject a command.
+ * On Windows, npm installs CLIs as `.cmd` shims, which can only run through cmd.exe —
+ * and cmd.exe rejects multi-line arguments (every real prompt has some). Reads the shim
+ * to find the program it wraps (an .exe, or a .js run with node) so it can be started
+ * directly. Returns null if the shim has an unknown shape.
+ */
+export function resolveCmdShim(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+  const dir = path.dirname(file);
+  const targets = [...text.matchAll(/"%~?dp0%?\\?([^"%]+\.(?:exe|js|cjs|mjs))"/gi)];
+  if (!targets.length) return null;
+  const target = path.join(dir, targets.at(-1)[1]);
+  if (!fs.existsSync(target)) return null;
+  if (/\.exe$/i.test(target)) return { command: target, prefix: [] };
+  const localNode = path.join(dir, 'node.exe');
+  return { command: fs.existsSync(localNode) ? localNode : process.execPath, prefix: [target] };
+}
+
+/** Command + arguments to start, bypassing cmd.exe whenever possible on Windows. */
+function commandFor(bin, args) {
+  const file = which(bin) ?? bin;
+  if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(file)) {
+    const shim = resolveCmdShim(file);
+    if (shim) return { command: shim.command, args: [...shim.prefix, ...args] };
+    if (args.some((a) => /[\r\n]/.test(a))) {
+      throw new Error(`${path.basename(file)} is a batch script and cmd.exe can't receive a multi-line prompt. Point the agent's "command" to its .exe or .js file instead.`);
+    }
+  }
+  return { command: file, args };
+}
+
+/**
+ * Starts the agent. Arguments are passed without a shell, so the prompt's content
+ * cannot inject a command.
  */
 export function runAgent(agent, prompt, { mode = 'interactive', capture = false, cwd = process.cwd() } = {}) {
   if (!which(agent.bin) && !fs.existsSync(agent.bin)) {
@@ -81,7 +117,8 @@ export function runAgent(agent, prompt, { mode = 'interactive', capture = false,
     return Promise.reject(new Error(`"${agent.bin}" not found on the PATH${hint}`));
   }
   return new Promise((resolve, reject) => {
-    const child = spawn(agent.bin, agent.args(prompt, mode), {
+    const { command, args } = commandFor(agent.bin, agent.args(prompt, mode));
+    const child = spawn(command, args, {
       cwd,
       stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
     });
