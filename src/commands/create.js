@@ -3,7 +3,6 @@ import path from 'node:path';
 import * as p from '@clack/prompts';
 import spawn from 'cross-spawn';
 import pc from 'picocolors';
-import { AGENTS } from '../agents.js';
 import { bail } from '../config.js';
 import { QUESTION_TYPES, RESERVED_NAMES, parseTasks, serializeTask } from '../parser.js';
 import { LOCAL_DIR, findProjectRoot, globalTasksDir, localFile, prettyPath } from '../paths.js';
@@ -69,24 +68,8 @@ export async function createCommand() {
 
   const description = bail(await p.text({ message: 'Short description', placeholder: 'Installs a UI component', defaultValue: '' }));
 
-  const agent = bail(
-    await p.select({
-      message: 'Agent',
-      options: [
-        { value: '', label: 'Your default agent', hint: 'recommended for a shareable task' },
-        ...Object.entries(AGENTS).map(([id, a]) => ({ value: id, label: a.label })),
-      ],
-    }),
-  );
-  const mode = bail(
-    await p.select({
-      message: 'Run mode',
-      options: [
-        { value: 'interactive', label: 'Interactive', hint: 'you keep chatting with the agent' },
-        { value: 'headless', label: 'Headless', hint: 'the agent runs and exits' },
-      ],
-    }),
-  );
+  // No agent / run mode questions: the task uses the user's default agent (instructor config)
+  // and interactive mode. Both can still be set by hand in the frontmatter (agent:, mode:).
 
   const questions = [];
   while (bail(await p.confirm({ message: questions.length ? 'Add another question?' : 'Add a question to the form?' }))) {
@@ -137,7 +120,7 @@ export async function createCommand() {
     ...questions.map((q) => `- ${q.message} {{${q.type === 'multiselect' ? `join ${q.id}` : q.id}}}`),
   ].join('\n');
 
-  const markdown = serializeTask({ name, description, agent: agent || undefined, mode, questions, prompt });
+  const markdown = serializeTask({ name, description, questions, prompt });
   parseTasks(markdown); // safety net: whatever we write must parse back
 
   const file = await saveTask(markdown, name);
