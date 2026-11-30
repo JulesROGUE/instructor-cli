@@ -1,0 +1,38 @@
+{
+  "name": "instructor-cli",
+  "version": "0.1.0",
+  "description": "Shareable AI tasks in Markdown: a form, a prompt, the agent of your choice (Claude Code, Codex, Gemini CLI…).",
+  "type": "module",
+  "bin": {
+    "instructor": "bin/instructor.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "examples"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "keywords": [
+    "ai",
+    "cli",
+    "claude-code",
+    "codex",
+    "gemini",
+    "prompt",
+    "markdown"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@clack/prompts": "^0.11.0",
+    "commander": "^12.1.0",
+    "cross-spawn": "^7.0.6",
+    "handlebars": "^4.7.8",
+    "picocolors": "^1.1.1",
+    "yaml": "^2.6.1"
+  }
+}

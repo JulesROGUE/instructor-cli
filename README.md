@@ -1,0 +1,130 @@
+# Instructor
+
+**Shareable AI tasks in Markdown.** A task = a small form + a prompt.
+Instructor asks the questions, builds the prompt and hands it to **the agent of your choice**
+(Claude Code, Codex, Gemini CLI, or any other CLI).
+
+```
+$ instructor add-component
+◆ Which component do you want to install?
+│ ● Button  ○ Modal  ○ DataTable
+◇ Component name?  UserCard
+◇ Generate tests?  Yes
+└ → Claude Code (interactive)
+```
+
+## Install
+
+```bash
+npm i -g instructor-cli     # provisional name
+instructor config           # pick your default agent (also runs on first use)
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `instructor <task>` | run a task (alias for `instructor run <task>`) |
+| `instructor` | list tasks and pick one |
+| `instructor list` | project, installed and global tasks |
+| `instructor init` | create an example `INSTRUCTOR.md` at the project root |
+| `instructor create` | interactive wizard to write a task |
+| `instructor generate "<description>"` | the AI writes the task for you (validated, retried if invalid) |
+| `instructor install <url>` | install from a gist or a `.md` URL (`-g`: outside the project) |
+| `instructor install` | reinstall everything in the lockfile, at the pinned revisions |
+| `instructor config` | default agent, install missing agents, custom agent |
+
+`run` options:
+
+```bash
+instructor add-component --dry-run                   # print the prompt, start nothing
+instructor add-component -s component=Modal -s tests=yes --headless   # no questions (CI)
+instructor add-component --agent codex               # force an agent
+instructor add-component -y                          # use defaults, no confirmation
+```
+
+## Format
+
+A single file can hold **several tasks**. Each one starts with a frontmatter whose first key is `task:`.
+
+```md
+---
+task: add-component
+description: Adds a UI component
+agent: claude            # optional: otherwise your default agent
+mode: interactive        # interactive | headless
+questions:
+  - id: component
+    type: select         # text | select | multiselect | confirm
+    message: Which component do you want to install?
+    choices: [Button, Modal, DataTable]
+  - id: tests
+    type: confirm
+    message: Generate tests?
+    default: true
+---
+
+Create a component based on {{component}} in {{project.name}}.
+{{#if tests}}Add tests.{{/if}}
+```
+
+The body is a [Handlebars](https://handlebarsjs.com/) template:
+
+- `{{id}}`: the answer to a question
+- `{{project.name}}`, `{{date}}`, `{{cwd}}`, `{{agent}}`: always available
+- `{{#if x}}…{{/if}}`, `{{#if (eq x "Modal")}}…{{/if}}`, `{{#if (includes list "a")}}…{{/if}}`
+- `{{join list ", "}}` or `{{#each list}}- {{this}}{{/each}}` for a `multiselect`
+
+Instructor warns about variables used in the prompt that no question defines.
+
+## Where tasks live
+
+In priority order (on duplicate names, the first one found wins):
+
+1. `INSTRUCTOR.md` at the project root: versioned with the code
+2. `.instructor/*.md`: tasks installed in the project (+ `instructor.lock.json`)
+3. `~/.config/instructor/tasks/*.md`: global tasks (`install -g`)
+
+## Agents
+
+| id | CLI | interactive | headless |
+|---|---|---|---|
+| `claude` | Claude Code | `claude "<prompt>"` | `claude -p "<prompt>"` |
+| `codex` | Codex | `codex "<prompt>"` | `codex exec "<prompt>"` |
+| `gemini` | Gemini CLI | `gemini -i "<prompt>"` | `gemini -p "<prompt>"` |
+
+Custom agent, in `~/.config/instructor/config.json` (or via `instructor config` → "Other command"):
+
+```json
+{
+  "defaultAgent": "my-agent",
+  "custom": {
+    "my-agent": { "command": "my-agent", "args": ["{{prompt}}"], "headlessArgs": ["--print", "{{prompt}}"] }
+  }
+}
+```
+
+## Security
+
+An installed task drives an agent that has access to your terminal. Instructor:
+
+- shows the prompt and questions **before** installing, and asks for confirmation;
+- pins the gist **revision** (or the SHA-256 of a raw URL) in the lockfile, and refuses to reinstall if the content changed;
+- shows the final prompt before running a task that does not come from the project;
+- passes the prompt to the agent **without a shell**: a form answer cannot inject a command.
+
+## Development
+
+```bash
+npm install
+npm test          # unit tests (node:test)
+npm link          # makes the `instructor` command available locally
+```
+
+## Roadmap ideas
+
+- Conditional questions (`when: framework == react`)
+- Deterministic steps before/after the agent (`before: npm install`, `after: npm test`), with confirmation
+- `instructor update` to move a gist to its latest revision and show the diff
+- Pass the prompt via stdin or a temp file for very long prompts (command-line length limit on Windows)
+- Dotprompt compatibility
